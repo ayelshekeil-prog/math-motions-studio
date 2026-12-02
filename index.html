@@ -952,6 +952,38 @@
           transform: none;
         }
       }
+
+      /* ===== Deck viewer: side arrows ===== */
+      .deck-stage { position: relative; direction: ltr; background: #000; }
+      .deck-arrow {
+        position: absolute; top: 50%; transform: translateY(-50%);
+        width: clamp(38px, 7vw, 54px); height: clamp(38px, 7vw, 54px);
+        padding: 0; border-radius: 50%;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        background: rgba(11, 18, 34, 0.6);
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        color: #fff; display: grid; place-items: center; cursor: pointer;
+        opacity: 0.9; z-index: 2;
+        transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s, opacity 0.2s;
+      }
+      .deck-arrow svg {
+        width: 46%; height: 46%; fill: none; stroke: currentColor;
+        stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+      }
+      .deck-arrow.prev { left: clamp(8px, 2vw, 18px); }
+      .deck-arrow.next { right: clamp(8px, 2vw, 18px); }
+      @media (hover: hover) {
+        .deck-arrow:hover { background: var(--sy); border-color: var(--sy); color: #13203a; opacity: 1; }
+      }
+      .deck-arrow:active { transform: translateY(-50%) scale(0.92); }
+      .deck-arrow:disabled { opacity: 0.25; pointer-events: none; }
+      .deck-arrow:focus-visible { outline: 3px solid var(--sy); outline-offset: 2px; }
+      .deck-nav { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+      @media (max-width: 700px) {
+        .deck-stage { flex: 1; min-height: 0; }
+        #deckFrame { height: 100%; aspect-ratio: auto; max-height: none; }
+        .deck-arrow { opacity: 0.8; }
+      }
     </style>
   </head>
   <body>
@@ -1379,24 +1411,30 @@
             target="_blank"
             rel="noopener"
             data-i="newTab"
-            >Open in new tab</a
+            >Open in new tab for better performance</a
           ><button id="deckClose" type="button" aria-label="Close">
             &times;
           </button>
         </div>
-        <iframe
-          id="deckFrame"
-          title="Presentation demo"
-          allow="fullscreen; autoplay"
-          src="about:blank"
-        ></iframe>
+        <div class="deck-stage">
+          <iframe
+            id="deckFrame"
+            title="Presentation demo"
+            allow="fullscreen; autoplay"
+            src="about:blank"
+          ></iframe>
+          <button id="deckPrev" class="deck-arrow prev" type="button" aria-label="Previous slide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button id="deckNext" class="deck-arrow next" type="button" aria-label="Next slide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
         <div class="rotate-hint" data-i="deckRotate">
           Rotate your phone to landscape for a bigger view
         </div>
         <div class="deck-nav">
-          <button id="deckPrev" type="button" data-i="deckPrev">Previous</button
-          ><span id="deckCount" aria-live="polite"></span
-          ><button id="deckNext" type="button" data-i="deckNext">Next</button>
+          <span id="deckCount" aria-live="polite"></span>
         </div>
       </div>
     </div>
@@ -1741,7 +1779,7 @@
       };
 
       Object.assign(T.en, {
-        newTab: "Open in new tab",
+        newTab: "Open in new tab for better performance",
         deckHint: "Use the arrow keys or the buttons below",
         deckHintTouch: "Swipe the slide or tap Next",
         deckFull: "Full screen",
@@ -1864,7 +1902,6 @@
           openDeck(a);
         }),
       );
-      document.getElementById("deckClose").onclick = closeDeck;
       bPrev.onclick = () => {
         send("prev");
         focusDeck();
@@ -1877,6 +1914,7 @@
         (frame.requestFullscreen || frame.webkitRequestFullscreen).call(frame);
         setTimeout(focusDeck, 250);
       };
+      document.getElementById("deckClose").addEventListener("click", closeDeck);
       modal.addEventListener("click", (e) => {
         if (e.target === modal) closeDeck();
       });
@@ -1906,6 +1944,19 @@
             .catch(() => {});
         });
       }
+
+      const ARROW = {
+        en: { prev: "Previous slide", next: "Next slide" },
+        ar: { prev: "الشريحة السابقة", next: "الشريحة التالية" },
+      };
+      function arrowLabels() {
+        const l = document.documentElement.lang === "ar" ? "ar" : "en";
+        bPrev.setAttribute("aria-label", ARROW[l].prev);
+        bNext.setAttribute("aria-label", ARROW[l].next);
+      }
+      const prevSetLang = setLang;
+      setLang = function (l) { prevSetLang(l); arrowLabels(); };
+      arrowLabels();
     </script>
   </body>
 </html>
